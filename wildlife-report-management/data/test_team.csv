@@ -1,0 +1,13 @@
+teamId,status,maxSimulIncidents,currentWorkLoad,supportedTypes,capabilities,members
+TEAM-01,AVAILABLE,2,0,MAMMAL|BIRD,Climbing|Sedation,Nimal|Kasun
+TEAM-02,AVAILABLE,1,0,REPTILE,Venom Handling,Dilshan
+TEAM-03,AVAILABLE,3,0,MAMMAL|BIRD|REPTILE,Extraction|First Aid|Relocation,Tharushi|Kavindu|Roshan
+TEAM-04,UNAVAILABLE,2,2,MAMMAL,Crowd Control|Sedation,Anushka|Suresh
+TEAM-05,AVAILABLE,2,1,BIRD|MAMMAL,Netting|Flight Care|Climbing,Malith|Nadeesha
+TEAM-06,AVAILABLE,2,0,REPTILE|MAMMAL,Snake Handling|Extraction,Chamara|Isuru
+TEAM-07,AVAILABLE,1,0,BIRD,Avian Rescue|Wing Care,Hiruni|Pasan
+TEAM-08,ASSIGNED,2,2,MAMMAL|REPTILE,Sedation|Venom Handling|Relocation,Dinesh|Lahiru
+TEAM-09,AVAILABLE,3,1,MAMMAL|BIRD|REPTILE,Climbing|Netting|Venom Handling|First Aid,Sanduni|Mahela|Nuwan
+TEAM-10,UNAVAILABLE,1,1,REPTILE,Snake Handling|Relocation,Pubudu
+TEAM-11,AVAILABLE,2,0,MAMMAL,Crowd Control|Heavy Extraction,Gayan|Chathura
+TEAM-12,AVAILABLE,2,1,BIRD|REPTILE,Avian Rescue|Snake Handling,Dinithi|Ravindu
