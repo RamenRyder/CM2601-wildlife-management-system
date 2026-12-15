@@ -21,6 +21,30 @@ public class RescueController {
         return teams;
     }
 
+    private RescueIncident findIncidentByID(String incidentID) {
+        if (incidentID == null) {
+            return null;
+        }
+        for (RescueIncident inc : incidents) {
+            if (incidentID.equals(inc.getIncidentID())) {
+                return inc;
+            }
+        }
+        return null;
+    }
+
+    private RescueTeam findTeamById(String teamID) {
+        if (teamID == null) {
+            return null;
+        }
+        for (RescueTeam team : teams) {
+            if (teamID.equals(team.getTeamID())) {
+                return team;
+            }
+        }
+        return null;
+    }
+
     // Register Rescue Team
     public void registerTeam(RescueTeam team) {
         if (team != null && !teams.contains(team)) {
@@ -84,6 +108,7 @@ public class RescueController {
         }
     }
 
+    //Sorting Pending Request
     private int priorityRank(PriorityLevel level) {
         if (level == null) {
             return 0;
@@ -111,5 +136,35 @@ public class RescueController {
                         .reversed())
                 .collect(Collectors.toList());
     }
+
+    //Find Suitable Teams
+    public List<RescueTeam> findSuitableTeams(RescueIncident incident) {
+        List<RescueTeam> suitable = new ArrayList<>();
+        if (incident == null) {
+            return suitable;
+        }
+        for (RescueTeam team : teams) {
+            if (team.canHandle(incident)) {
+                suitable.add(team);
+            }
+        }
+        return suitable;
+    }
+
+    public boolean assignTeam(String incidentID, String teamID) {
+        RescueIncident incident = findIncidentByID(incidentID);
+        RescueTeam team = findTeamById(teamID);
+
+        if (incident == null || team == null || !team.canHandle(incident)) {
+            return false;
+        }
+
+        incident.assignTeam(team.getTeamID());
+        team.incrementWorkLoad();
+        return true;
+    }
+
+
+
 
 }
