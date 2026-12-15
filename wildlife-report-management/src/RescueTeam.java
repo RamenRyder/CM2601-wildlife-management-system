@@ -108,18 +108,56 @@ public class RescueTeam {
     }
 
     public boolean canHandle(RescueIncident incident) {
-        if (incident == null || incident.getAnimal() == null || !isAvailable()){
+        if (incident == null || incident.getAnimal() == null || !isAvailable()) {
             return false;
         }
-        AnimalType animalType = incident.getAnimal().getAnimalType();
-        return animalType != null && supportedCategories.contains(animalType);
+
+        Animal animal = incident.getAnimal();
+        AnimalType animalType = animal.getAnimalType();
+        if (animalType == null || supportedCategories == null || !supportedCategories.contains(animalType)) {
+            return false;
+        }
+
+        if (animal instanceof Mammal mammal) {
+            if (mammal.isNeedOfSedative() || mammal.isAggressive()) {
+                boolean hasSedationSkill = hasSkill("Sedation");
+                boolean hasSedationGear = equipment == null || equipment.isEmpty() || hasEquipmentCategory("Veterinary");
+                if (!hasSedationSkill || !hasSedationGear) {
+                    return false;
+                }
+            }
+        } else if (animal instanceof Reptile reptile) {
+            if (reptile.isVenomous()) {
+                boolean hasVenomSkill = hasSkill("Venom Handling");
+                boolean hasReptileGear = equipment == null || equipment.isEmpty() || hasEquipmentCategory("Reptile Handling");
+                if (!hasVenomSkill || !hasReptileGear) {
+                    return false;
+                }
+            }
+        } else if (animal instanceof Bird bird) {
+            if (bird.isFlightCapable() && !hasSkill("Climbing") && !hasSkill("Netting")) {
+                return false;
+            }
+        }
+
+        return currentWorkLoad < maxSimulIncidents;
+    }
+
+    private boolean hasSkill(String requiredSkill) {
+        if (skills == null) return false;
+        return skills.stream().anyMatch(s -> s.equalsIgnoreCase(requiredSkill));
+    }
+
+    private boolean hasEquipmentCategory(String requiredCategory) {
+        if (equipment == null) return false;
+        return equipment.stream().anyMatch(e -> e.getCategory() != null && e.getCategory().equalsIgnoreCase(requiredCategory));
     }
 
     public void incrementWorkLoad() {
-        currentWorkLoad ++;
-        if (currentWorkLoad > maxSimulIncidents) {
+        currentWorkLoad++;
+        if (currentWorkLoad >= maxSimulIncidents) {
             status = TeamStatus.ASSIGNED;
-        } else if (status == TeamStatus.AVAILABLE){
+        } else if (status == TeamStatus.ASSIGNED) {
             status = TeamStatus.AVAILABLE;
         }
     }

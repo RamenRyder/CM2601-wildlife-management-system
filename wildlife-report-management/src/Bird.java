@@ -1,6 +1,6 @@
 public class Bird extends Animal {
     private boolean flightCapable;
-    private boolean isRaptor;
+    private boolean raptor;
 
     public Bird() {
         setAnimalType(AnimalType.BIRD);
@@ -11,10 +11,10 @@ public class Bird extends Animal {
                 String specialReq,
                 AnimalSize animalSize,
                 boolean flightCapable,
-                boolean isRaptor) {
+                boolean raptor) {
         super(AnimalType.BIRD, condition, immediateDanger, specialReq, animalSize);
         this.flightCapable = flightCapable;
-        this.isRaptor = isRaptor;
+        this.raptor = raptor;
     }
 
     public boolean isFlightCapable() {
@@ -26,23 +26,22 @@ public class Bird extends Animal {
     }
 
     public boolean isRaptor() {
-        return isRaptor;
+        return raptor;
     }
 
     public void setRaptor(boolean raptor) {
-        isRaptor = raptor;
+        this.raptor = raptor;
     }
 
     @Override
     public int getRiskScore() {
         int score = baseRiskScore();
-        if (isRaptor) {
+        if (raptor) {
             score += 20;
         }
-        if (flightCapable) {
+        if (!flightCapable) {
             score += 10;
         }
         return score;
     }
-
 }

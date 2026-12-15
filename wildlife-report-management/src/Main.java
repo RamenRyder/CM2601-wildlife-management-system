@@ -65,7 +65,7 @@ public class Main {
                             System.out.println("Failed saving CSVs: " + e.getMessage());
                         }
                         running = false;
-                        System.out.println("\nSaving lives today, everyday,,\nU.W.R.M. +_+_+_+_+_+_+_+_+_+_+_+_+");
+                        System.out.println("----------------------------------\nU.W.R.M. +_+_+_+_+_+_+_+_+_+_+_+_+\n\"Saving lives today, everyday\"");
                     }
 
                 }
@@ -114,12 +114,29 @@ public class Main {
             System.out.print("Reporter Name: ");
             String name = scanner.nextLine();
 
-            Animal animal = switch (typeInput) {
-                case "MAMMAL" -> new Mammal(condition, false, notes, size, danger, true);
-                case "BIRD" -> new Bird(condition, false, notes, size, danger, true);
-                case "REPTILE" -> new Reptile(condition, false, notes, size, true);
+            Animal animal;
+            switch (typeInput) {
+                case "MAMMAL" -> {
+                    System.out.print("Is the mammal aggressive? (true/false): ");
+                    boolean aggressive = Boolean.parseBoolean(scanner.nextLine().trim());
+                    System.out.print("Does it need a sedative? (true/false): ");
+                    boolean needSedative = Boolean.parseBoolean(scanner.nextLine().trim());
+                    animal = new Mammal(condition, danger, notes, size, aggressive, needSedative);
+                }
+                case "BIRD" -> {
+                    System.out.print("Is the bird flight-capable? (true/false): ");
+                    boolean flightCapable = Boolean.parseBoolean(scanner.nextLine().trim());
+                    System.out.print("Is it a raptor? (true/false): ");
+                    boolean raptor = Boolean.parseBoolean(scanner.nextLine().trim());
+                    animal = new Bird(condition, danger, notes, size, flightCapable, raptor);
+                }
+                case "REPTILE" -> {
+                    System.out.print("Is the reptile venomous? (true/false): ");
+                    boolean venomous = Boolean.parseBoolean(scanner.nextLine().trim());
+                    animal = new Reptile(condition, danger, notes, size, venomous);
+                }
                 default -> throw new InvalidDataException("Invalid animal type: " + typeInput);
-            };
+            }
 
             RescueIncident created =  controller.reportIncident(location, contact, animal, danger);
             System.out.println("\nCreated Incident: " + created.getIncidentID() + " (" + created.getPriorityLevel() + ")");
@@ -178,12 +195,21 @@ public class Main {
 
         // Step 3: Read incident information
         Animal animal = selected.getAnimal();
+        String extraTraits = "";
+        if (animal instanceof Mammal m) {
+            extraTraits = String.format(" | Aggressive: %s | Sedative: %s", m.isAggressive(), m.isNeedOfSedative());
+        } else if (animal instanceof Bird b) {
+            extraTraits = String.format(" | Flight-Capable: %s | Raptor: %s", b.isFlightCapable(), b.isRaptor());
+        } else if (animal instanceof Reptile r) {
+            extraTraits = String.format(" | Venomous: %s", r.isVenomous());
+        }
         String animalSummary = (animal == null)
                 ? "UNKNOWN"
                 : String.format("%s | Size: %s | Condition: %s",
                 animal.getAnimalType() != null ? animal.getAnimalType().name() : animal.getClass().getSimpleName().toUpperCase(),
                 animal.getAnimalSize(),
                 animal.getCondition());
+
 
         System.out.println("\n--- Incident Details ---");
         System.out.printf("%-15s: %s%n", "ID", selected.getIncidentID());
@@ -215,7 +241,7 @@ public class Main {
 
         System.out.println("\n=== ASSIGN TEAM ===\n");
 
-        String teamHeader = String.format("%-10s | %-10s | %-8s | %-18s | %-22s | %-22s",
+        String teamHeader = String.format("%-10s | %-10s | %-8s | %-21s | %-30s | %-24s",
                 "TEAM ID", "WORKLOAD", "MEMBERS", "CATEGORIES", "SKILLS", "EQUIPMENT");
         String teamDivider = "-".repeat(teamHeader.length());
 
@@ -243,7 +269,7 @@ public class Main {
 
             String workload = team.getCurrentWorkLoad() + "/" + team.getMaxSimulIncidents();
 
-            System.out.printf("%-10s | %-10s | %-8d | %-18s | %-22s | %-22s%n",
+            System.out.printf("%-10s | %-10s | %-8d | %-21s | %-30s | %-24s%n",
                     team.getTeamID(),
                     workload,
                     memberCount,
