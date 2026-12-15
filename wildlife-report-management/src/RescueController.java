@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 
@@ -489,5 +490,74 @@ public class RescueController {
 
 
     //Concurrency
+    private final Object stateLock = new Object();
+    public record IncidentRequest(String location, String contact, Animal animal, boolean humansInDanger) {}
+    /**
+     * Processes multiple incoming incident reports concurrently and returns created incidents
+     */
+    public List<RescueIncident> reportIncidentConcurrently (List<IncidentRequest> requests, int poolSize)
+        throws InterruptedException, ExecutionException {
+        if (requests == null || requests.isEmpty()) {
+            return new ArrayList<>();
+        }
+        int threads = Math.max(1, Math.min(poolSize, requests.size()));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<Future<RescueIncident>> futures = new ArrayList<>();
+
+        try{
+            for (IncidentRequest req: requests) {
+                Callable<RescueIncident> task = () -> {
+                    RescueIncident created = reportIncident(
+                            req.location(),
+                            req.contact(),
+                            req.animal(),
+                            req.humansInDanger()
+                    );
+                    synchronized (stateLock) {
+                        created.setPriorityLevel(calculatePriority(created));
+                    }
+                    return created;
+                };
+                futures.add(pool.submit(task));
+            }
+            List<RescueIncident> results = new ArrayList<>();
+            for (Future<RescueIncident> future: futures) {
+                results.add(future.get());
+            }
+            return results;
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    /**
+     * Finds suitable teams concurrently across a list of incidents.
+     */
+    public List<List<RescueTeam>> findSuitableTeamsConcurrently(List<RescueIncident> targetIncidents, int poolSize)
+    throws InterruptedException, ExecutionException {
+        if (targetIncidents == null || targetIncidents.isEmpty()) {
+            return new ArrayList<>();
+        }
+        int threads = Math.max(1, Math.min(poolSize, targetIncidents.size()));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<Future<List<RescueTeam>>> futures = new ArrayList<>();
+
+        try {
+            for (RescueIncident inc : targetIncidents) {
+                futures.add(pool.submit(() -> {
+                    synchronized (stateLock) {
+                        return findSuitableTeams(inc);
+                    }
+                }));
+            }
+            List<List<RescueTeam>> results = new ArrayList<>();
+            for (Future<List<RescueTeam>> future: futures) {
+                results.add(future.get());
+            }
+            return results
+        } finally {
+            pool.shutdown();
+        }
+    }
 
 }
