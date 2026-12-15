@@ -554,7 +554,7 @@ public class RescueController {
             for (Future<List<RescueTeam>> future: futures) {
                 results.add(future.get());
             }
-            return results
+            return results;
         } finally {
             pool.shutdown();
         }
