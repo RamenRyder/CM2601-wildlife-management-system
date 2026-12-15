@@ -2,6 +2,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+
 public class Main {
     public static void main(String[] args) {
         RescueController controller = new RescueController();
@@ -66,7 +67,12 @@ public class Main {
         );
 
         RescueIncident inc1 = reporter.reportIncident(controller, "Atlanta", Owl);
-        RescueIncident inc2 = controller.reportIncident("Chicago", "077-9998887", Bison, true);
+        RescueIncident inc2 = null;
+        try {
+            inc2 = controller.reportIncident("Chicago", "077-9998887", Bison, true);
+        } catch (InvalidDataException e) {
+            System.out.println("Invalid input: " + e.getMessage());
+        }
         RescueIncident inc3 = reporter.reportIncident(controller, "Boston", Cobra);
 
         System.out.println("=== Sorted Pending Incidents ===");
