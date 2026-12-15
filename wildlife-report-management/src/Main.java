@@ -55,7 +55,7 @@ public class Main {
                     case "5" -> handleConcurrencyDemo(controller);
                     case "6" -> {
                         isCoordinator = !isCoordinator;
-                        System.out.println("Switcheroo! Active role: " + (isCoordinator ? "Coordinator" : "Rescue Team"));
+                        System.out.println("Active role: " + (isCoordinator ? "Coordinator" : "Rescue Team"));
                     }
                     case "0" -> {
                         try {
