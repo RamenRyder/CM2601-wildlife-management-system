@@ -186,5 +186,33 @@ public class RescueController {
         return true;
     }
 
+    public String generateReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== WILD-LIFE RESCUE SYSTEM REPORT ===\n");
+        sb.append("Total Incidents: ").append(incidents.size()).append("\n");
+        sb.append("Total Teams: ").append(teams.size()).append("\n\n");
+
+        sb.append("-- Incidents -------------------------------------------------------------\n");
+        for (RescueIncident inc : incidents) {
+            sb.append(inc.getIncidentID())
+                    .append("   | Location: ").append(inc.getLocation())
+                    .append("   | Priority: ").append(inc.getPriorityLevel())
+                    .append("   | Status: ").append(inc.getStatus())
+                    .append("   | Public Danger: ").append(inc.isHumansInDanger())
+                    .append("   | Assigned Team: ").append(inc.getAssignedTeamID() != null ? inc.getAssignedTeamID() : "None")
+                    .append("\n");
+        }
+
+        sb.append("-- Teams   ----------------------------------------------------------------\n");
+        for (RescueTeam team : teams) {
+            sb.append(team.getTeamID())
+                    .append("   | Status: ").append(team.getStatus())
+                    .append("   | Workload: ").append(team.getCurrentWorkLoad())
+                    .append("/").append(team.getMaxSimulIncidents()).append("\n");
+        }
+
+        return sb.toString();
+    }
+
 
 }
