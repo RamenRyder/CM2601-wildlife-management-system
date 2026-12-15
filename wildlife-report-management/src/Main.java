@@ -15,30 +15,6 @@ public class Main {
         Equipment venomKit = new Equipment("EQ-02", "Snake Hook Kit", "Reptile Handling");
         Equipment sedationKit = new Equipment("EQ-03", "Nestle Sedation Kit", "Veterinary");
 
-        RescueTeam teamA = new RescueTeam(
-                "TEAM-A",
-                Arrays.asList("Greg", "Wirt", "Beatrice"),
-                Arrays.asList(AnimalType.MAMMAL, AnimalType.BIRD),
-                Arrays.asList("Climbing", "Sedation"),
-                Arrays.asList(netAndCage, sedationKit),
-                TeamStatus.AVAILABLE,
-                2,
-                0
-        );
-
-        RescueTeam teamB = new RescueTeam(
-                "TEAM-B",
-                Collections.singletonList("Jeffrey"),
-                Collections.singletonList(AnimalType.REPTILE),
-                Collections.singletonList("Venom Handling"),
-                Collections.singletonList(venomKit),
-                TeamStatus.AVAILABLE,
-                1,
-                0
-        );
-
-        controller.registerTeam(teamA);
-        controller.registerTeam(teamB);
 
         final String incidentsCsv = "incident_data.csv";
         final String teamsCsv = "team_data.csv";
@@ -48,8 +24,6 @@ public class Main {
             System.out.println("Loaded teams from " + teamsCsv);
         } catch (Exception e) {
             System.out.println("Teams CSV not loaded (" + e.getMessage() + ") - using default teams.");
-            controller.registerTeam(teamA);
-            controller.registerTeam(teamB);
         }
 
         try {
@@ -76,17 +50,23 @@ public class Main {
                     }
                     case "2" -> handlePendingWorkflow(controller, coordinator, scanner, isCoordinator);
                     case "3" -> handleUpdateStatus(controller,scanner);
-                    case "4" -> System.out.println("\n" + admin.generateReport(controller));
+                    case "4" -> {System.out.println("\n" + admin.generateReport(controller));
+                    pauseForMenu(scanner);}
                     case "5" -> handleConcurrencyDemo(controller);
                     case "6" -> {
                         isCoordinator = !isCoordinator;
                         System.out.println("Switcheroo! Active role: " + (isCoordinator ? "Coordinator" : "Rescue Team"));
                     }
                     case "0" -> {
+                        try {
+                            controller.saveAllToCsv(incidentsCsv, teamsCsv);
+                            System.out.println("\nSaved data to " + incidentsCsv + " and " + teamsCsv);
+                        } catch (StorageException e) {
+                            System.out.println("Failed saving CSVs: " + e.getMessage());
+                        }
                         running = false;
-                        System.out.println("\nSaving lives today, everyday,,\nU.W.R.M.");
+                        System.out.println("\nSaving lives today, everyday,,\nU.W.R.M. +_+_+_+_+_+_+_+_+_+_+_+_+");
                     }
-                    default -> System.out.println("Invalid choice, please enter 0-6");
 
                 }
             }
@@ -103,7 +83,7 @@ public class Main {
         System.out.println("4:\tGenerate summary report");
         System.out.println("5:\tRun concurrency batch test");
         System.out.println("6:\tSwitch Role");
-        System.out.println("0:\tExit");
+        System.out.println("0:\tSave and Exit");
     }
 
     private static void handleReportIncident(RescueController controller, Scanner scanner) {
@@ -164,9 +144,20 @@ public class Main {
         }
 
         System.out.println("\n=== BROWSE PENDING INCIDENTS ===\n");
+        String header = String.format("%-10s | %-12s | %-14s | %-10s | %-10s",
+                "ID", "ANIMAL", "LOCATION", "PRIORITY", "STATUS");
+        String divider = "-".repeat(header.length());
+
+        System.out.println(header);
+        System.out.println(divider);
+
         for (RescueIncident inc : pending) {
-            System.out.println(inc.getIncidentID() + " | " + inc.getLocation()
-                    + " | " + inc.getPriorityLevel() + " | " + inc.getStatus());
+            System.out.printf("%-10s | %-12s | %-14s | %-10s | %-10s%n",
+                    inc.getIncidentID(),
+                    formatAnimalColumn(inc),
+                    inc.getLocation(),
+                    inc.getPriorityLevel(),
+                    inc.getStatus());
         }
 
         System.out.print("\nEnter Incident ID to inspect (or 0 to go back): ");
@@ -186,14 +177,21 @@ public class Main {
         }
 
         // Step 3: Read incident information
-        System.out.println("\n--- Incident Details ---");
-        System.out.println("ID: " + selected.getIncidentID());
-        System.out.println("Location: " + selected.getLocation());
-        System.out.println("Priority: " + selected.getPriorityLevel());
-        System.out.println("Status: " + selected.getStatus());
-        System.out.println("Public Danger: " + selected.isHumansInDanger());
-        System.out.println("Animal: " + selected.getAnimal());
+        Animal animal = selected.getAnimal();
+        String animalSummary = (animal == null)
+                ? "UNKNOWN"
+                : String.format("%s | Size: %s | Condition: %s",
+                animal.getAnimalType() != null ? animal.getAnimalType().name() : animal.getClass().getSimpleName().toUpperCase(),
+                animal.getAnimalSize(),
+                animal.getCondition());
 
+        System.out.println("\n--- Incident Details ---");
+        System.out.printf("%-15s: %s%n", "ID", selected.getIncidentID());
+        System.out.printf("%-15s: %s%n", "Animal", animalSummary);
+        System.out.printf("%-15s: %s%n", "Location", selected.getLocation());
+        System.out.printf("%-15s: %s%n", "Priority", selected.getPriorityLevel());
+        System.out.printf("%-15s: %s%n", "Status", selected.getStatus());
+        System.out.printf("%-15s: %s%n", "Public Danger", selected.isHumansInDanger());
         // Step 4: RescueTeam stops here; Coordinator can accept & assign
         if (!isCoordinator) {
             System.out.println("(Rescue Team view: read-only details complete.)");
@@ -217,13 +215,44 @@ public class Main {
 
         System.out.println("\n=== ASSIGN TEAM ===\n");
 
-        System.out.println("Suitable teams:");
+        String teamHeader = String.format("%-10s | %-10s | %-8s | %-18s | %-22s | %-22s",
+                "TEAM ID", "WORKLOAD", "MEMBERS", "CATEGORIES", "SKILLS", "EQUIPMENT");
+        String teamDivider = "-".repeat(teamHeader.length());
+
+        System.out.println(teamHeader);
+        System.out.println(teamDivider);
+
         for (RescueTeam team : suitable) {
-            System.out.println(" - " + team.getTeamID() + " (Workload: "
-                    + team.getCurrentWorkLoad() + "/" + team.getMaxSimulIncidents() + ")");
+            int memberCount = team.getMembers() != null ? team.getMembers().size() : 0;
+
+            String categories = (team.getSupportedCategories() == null || team.getSupportedCategories().isEmpty())
+                    ? "None"
+                    : String.join(", ", team.getSupportedCategories().stream()
+                    .map(Enum::name)
+                    .toList());
+
+            String skills = (team.getSkills() == null || team.getSkills().isEmpty())
+                    ? "None"
+                    : String.join(", ", team.getSkills());
+
+            String equipmentList = (team.getEquipment() == null || team.getEquipment().isEmpty())
+                    ? "None"
+                    : String.join(", ", team.getEquipment().stream()
+                    .map(eq -> eq.getName() != null ? eq.getName() : eq.toString())
+                    .toList());
+
+            String workload = team.getCurrentWorkLoad() + "/" + team.getMaxSimulIncidents();
+
+            System.out.printf("%-10s | %-10s | %-8d | %-18s | %-22s | %-22s%n",
+                    team.getTeamID(),
+                    workload,
+                    memberCount,
+                    categories,
+                    skills,
+                    equipmentList);
         }
 
-        System.out.print("Enter Team ID to assign: ");
+        System.out.print("\nEnter Team ID to assign: ");
         String teamId = scanner.nextLine().trim();
         boolean assigned = controller.assignTeam(selected.getIncidentID(), teamId);
         System.out.println(assigned ? "Assigned " + teamId + " to " + selected.getIncidentID() + "."
@@ -277,6 +306,16 @@ public class Main {
     private static void pauseForMenu(Scanner scanner) {
         System.out.print("\nPress Enter to continue back to the main menu...");
         scanner.nextLine();
+    }
+
+    private static String formatAnimalColumn(RescueIncident inc) {
+        if (inc.getAnimal() == null) {
+            return "UNKNOWN";
+        }
+        if (inc.getAnimal().getAnimalType() != null) {
+            return inc.getAnimal().getAnimalType().name();
+        }
+        return inc.getAnimal().getClass().getSimpleName().toUpperCase();
     }
 
 }

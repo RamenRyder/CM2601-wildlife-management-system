@@ -73,7 +73,7 @@ public class RescueController {
             throw new InvalidDataException("Animal cannot be null.");
         }
 
-        String ID = String.format("INC-03%d", incidentCounter++);
+        String ID = String.format("INC-%03d", incidentCounter++);
         RescueIncident incident = new RescueIncident(
                 ID,
                 location,
@@ -143,10 +143,10 @@ public class RescueController {
         return incidents.stream()
                 .filter(inc -> inc.getStatus() == IncidentStatus.PENDING)
                 .sorted(Comparator
-                        .comparing((RescueIncident inc) -> inc.isHumansInDanger()).reversed()
-                        .thenComparing(inc -> priorityRank(inc.getPriorityLevel()))
-                        .thenComparingInt(inc -> inc.getAnimal() != null ? inc.getAnimal().getRiskScore() : 0)
-                        .reversed())
+                        .comparing((RescueIncident inc) -> priorityRank(inc.getPriorityLevel()), Comparator.reverseOrder())
+                        .thenComparing((RescueIncident inc) -> inc.isHumansInDanger(), Comparator.reverseOrder())
+                        .thenComparingInt((RescueIncident inc) -> inc.getAnimal() != null ? inc.getAnimal().getRiskScore() : 0)
+                        .thenComparing(RescueIncident::getIncidentID))
                 .collect(Collectors.toList());
     }
 
@@ -202,26 +202,57 @@ public class RescueController {
     public String generateReport() {
         StringBuilder sb = new StringBuilder();
         sb.append("=== WILD-LIFE RESCUE SYSTEM REPORT ===\n");
-        sb.append("Total Incidents: ").append(incidents.size()).append("\n");
-        sb.append("Total Teams: ").append(teams.size()).append("\n\n");
+        sb.append(String.format("%-18s: %d%n", "Total Incidents", incidents.size()));
+        sb.append(String.format("%-18s: %d%n%n", "Total Teams", teams.size()));
 
-        sb.append("-- Incidents -------------------------------------------------------------\n");
+        String incHeader = String.format("%-10s | %-12s | %-15s | %-10s | %-12s | %-14s | %-13s",
+                "ID", "ANIMAL", "LOCATION", "PRIORITY", "STATUS", "PUBLIC DANGER", "ASSIGNED TEAM");
+        String incDivider = "-".repeat(incHeader.length());
+
+        sb.append("-- Incidents ").append("-".repeat(Math.max(0, incHeader.length() - 12))).append("\n");
+        sb.append(incHeader).append("\n");
+        sb.append(incDivider).append("\n");
+
         for (RescueIncident inc : incidents) {
-            sb.append(inc.getIncidentID())
-                    .append("   | Location: ").append(inc.getLocation())
-                    .append("   | Priority: ").append(inc.getPriorityLevel())
-                    .append("   | Status: ").append(inc.getStatus())
-                    .append("   | Public Danger: ").append(inc.isHumansInDanger())
-                    .append("   | Assigned Team: ").append(inc.getAssignedTeamID() != null ? inc.getAssignedTeamID() : "None")
-                    .append("\n");
+            Animal animal = inc.getAnimal();
+            String animalLabel = "UNKNOWN";
+            if (animal != null) {
+                animalLabel = animal.getAnimalType() != null
+                        ? animal.getAnimalType().name()
+                        : animal.getClass().getSimpleName().toUpperCase();
+            }
+
+            String assigned = (inc.getAssignedTeamID() == null || inc.getAssignedTeamID().isEmpty())
+                    ? "NONE"
+                    : inc.getAssignedTeamID();
+
+            sb.append(String.format("%-10s | %-12s | %-15s | %-10s | %-12s | %-14s | %-13s%n",
+                    inc.getIncidentID(),
+                    animalLabel,
+                    inc.getLocation(),
+                    inc.getPriorityLevel(),
+                    inc.getStatus(),
+                    inc.isHumansInDanger(),
+                    assigned));
         }
 
-        sb.append("-- Teams   ----------------------------------------------------------------\n");
+        String teamHeader = String.format("%-10s | %-12s | %-10s | %-8s",
+                "TEAM ID", "STATUS", "WORKLOAD", "MEMBERS");
+        String teamDivider = "-".repeat(teamHeader.length());
+
+        sb.append("\n-- Teams ").append("-".repeat(Math.max(0, teamHeader.length() - 8))).append("\n");
+        sb.append(teamHeader).append("\n");
+        sb.append(teamDivider).append("\n");
+
         for (RescueTeam team : teams) {
-            sb.append(team.getTeamID())
-                    .append("   | Status: ").append(team.getStatus())
-                    .append("   | Workload: ").append(team.getCurrentWorkLoad())
-                    .append("/").append(team.getMaxSimulIncidents()).append("\n");
+            int memberCount = team.getMembers() != null ? team.getMembers().size() : 0;
+            String workload = team.getCurrentWorkLoad() + "/" + team.getMaxSimulIncidents();
+
+            sb.append(String.format("%-10s | %-12s | %-10s | %-8d%n",
+                    team.getTeamID(),
+                    team.getStatus(),
+                    workload,
+                    memberCount));
         }
 
         return sb.toString();
@@ -275,13 +306,19 @@ public class RescueController {
     }
 
     private void syncIncidentCounter(String id) {
-        try {
-            String digits = id.replaceAll("\\D+", "");
-            if (!digits.isEmpty()) {
-                int num = Integer.parseInt(digits);
-                if (num >= incidentCounter) incidentCounter = num + 1;
+        if (id == null) {
+            return;
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d+)$").matcher(id.trim());
+        if (matcher.find()) {
+            try {
+                int num = Integer.parseInt(matcher.group(1));
+                if (num >= incidentCounter) {
+                    incidentCounter = num + 1;
+                }
+            } catch (NumberFormatException ignored) {
             }
-        } catch (NumberFormatException ignored) {}
+        }
     }
 
     public void loadTeamsFromCsv(String filePath) throws StorageException, InvalidDataException {
