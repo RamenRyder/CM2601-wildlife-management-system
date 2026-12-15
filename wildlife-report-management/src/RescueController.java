@@ -214,5 +214,12 @@ public class RescueController {
         return sb.toString();
     }
 
+    public void loadData() {
+        // Inserting csv data here - incident and team records
+    }
+
+    public void saveData() {
+        // Saving incident, reports and team records here
+    }
 
 }
