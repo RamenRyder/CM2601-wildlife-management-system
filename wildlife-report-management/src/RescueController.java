@@ -164,7 +164,27 @@ public class RescueController {
         return true;
     }
 
+    public boolean updateIncidentStatus(String incidentID, IncidentStatus newStatus) {
+        RescueIncident incident = findIncidentByID(incidentID);
+        if (incident == null) {
+            return false;
+        }
 
+        IncidentStatus oldStatus = incident.getStatus();
+        incident.setStatus(newStatus);
+
+        boolean wasActiveWithTeam = incident.getAssignedTeamID() != null
+                 && (oldStatus == IncidentStatus.ASSIGNED || oldStatus == IncidentStatus.IN_PROGRESS);
+        boolean isNowFinished = newStatus ==  IncidentStatus.DONE || newStatus ==  IncidentStatus.CLOSED;
+
+        if (wasActiveWithTeam && isNowFinished) {
+            RescueTeam assignedTeam = findTeamById(incident.getAssignedTeamID());
+            if (assignedTeam != null) {
+                assignedTeam.decrementWorkLoad();
+            }
+        }
+        return true;
+    }
 
 
 }
