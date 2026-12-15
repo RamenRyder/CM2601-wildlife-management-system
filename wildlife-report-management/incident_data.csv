@@ -1,6 +1,6 @@
 incidentId,location,reporterContact,animalType,condition,size,priority,status,assignedTeamId,humansInDanger,trait1,trait2
 INC-101,Colombo 07,077-1112233,BIRD,INJURED,SMALL,MEDIUM,PENDING,NONE,false,true,true
-INC-102,Dehiwala,077-4445566,MAMMAL,TRAPPED,MEDIUM,CRITICAL,PENDING,NONE,true,true,false
+INC-102,Morioh,077-4445566,MAMMAL,TRAPPED,MEDIUM,CRITICAL,PENDING,NONE,true,true,false
 INC-103,Battaramulla,071-7778899,REPTILE,DISPLACED,MEDIUM,HIGH,PENDING,NONE,false,true,false
 INC-104,Nugegoda,070-2223344,REPTILE,TRAPPED,LARGE,HIGH,ASSIGNED,TEAM-B,false,false,false
 INC-105,Kaduwela,076-5556677,MAMMAL,INJURED,LARGE,CRITICAL,IN_PROGRESS,TEAM-08,true,true,false
