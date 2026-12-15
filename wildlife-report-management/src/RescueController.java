@@ -1,5 +1,7 @@
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class RescueController {
     private List<RescueIncident> incidents;
@@ -80,6 +82,34 @@ public class RescueController {
         } else {
             return PriorityLevel.LOW;
         }
+    }
+
+    private int priorityRank(PriorityLevel level) {
+        if (level == null) {
+            return 0;
+        }
+        switch (level) {
+            case CRITICAL:
+                return 4;
+            case HIGH:
+                return 3;
+            case MEDIUM:
+                return 2;
+            case LOW:
+            default:
+                return 1;
+        }
+    }
+
+    public List<RescueIncident> sortPendingIncidents() {
+        return incidents.stream()
+                .filter(inc -> inc.getStatus() == IncidentStatus.PENDING)
+                .sorted(Comparator
+                        .comparing((RescueIncident inc) -> inc.isHumansInDanger()).reversed()
+                        .thenComparing(inc -> priorityRank(inc.getPriorityLevel()))
+                        .thenComparingInt(inc -> inc.getAnimal() != null ? inc.getAnimal().getRiskScore() : 0)
+                        .reversed())
+                .collect(Collectors.toList());
     }
 
 }
