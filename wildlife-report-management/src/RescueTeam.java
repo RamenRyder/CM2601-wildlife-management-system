@@ -107,12 +107,11 @@ public class RescueTeam {
         return status != TeamStatus.UNAVAILABLE && currentWorkLoad < maxSimulIncidents;
     }
 
-    //Need to make RescueIncident getAnimal Method shortly
     public boolean canHandle(RescueIncident incident) {
         if (incident == null || incident.getAnimal() == null || !isAvailable()){
             return false;
         }
-        AnimalType animalType = incident.getAnimal().getType();
+        AnimalType animalType = incident.getAnimal().getAnimalType();
         return animalType != null && supportedCategories.contains(animalType);
     }
 

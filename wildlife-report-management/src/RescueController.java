@@ -50,4 +50,36 @@ public class RescueController {
         return incident;
     }
 
+    public PriorityLevel calculatePriority(RescueIncident incident) {
+        if (incident == null) {
+            return PriorityLevel.LOW;
+        }
+
+        if (incident.isHumansInDanger()) {
+            return PriorityLevel.CRITICAL;
+        }
+
+        int score = 0;
+        Animal animal = incident.getAnimal();
+        if (animal != null) {
+            score += animal.getRiskScore();
+
+            if (animal instanceof Reptile && ((Reptile) animal).isVenomous()) {
+                score += 15;
+            } else if (animal instanceof Mammal && ((Mammal) animal).isAggressive()) {
+                score += 10;
+            }
+        }
+
+        if (score >= 85) {
+            return PriorityLevel.CRITICAL;
+        } else if (score >= 60) {
+            return PriorityLevel.HIGH;
+        } else if (score >= 35) {
+            return PriorityLevel.MEDIUM;
+        } else {
+            return PriorityLevel.LOW;
+        }
+    }
+
 }
